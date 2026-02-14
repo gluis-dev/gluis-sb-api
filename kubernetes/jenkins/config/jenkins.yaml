@@ -1,0 +1,183 @@
+credentials:
+  system:
+    domainCredentials:
+    - credentials:
+      - usernamePassword:
+          description: "My Nexus credentials."
+          id: "ms3-nexus-creds"
+          password: "{AQAAABAAAAAQiFSqwEeYG07EZfdQHw39/y/h2vsGeVPYD8zk5z53OwQ=}"
+          scope: GLOBAL
+          username: "gluis"
+      - usernamePassword:
+          description: "My Bitbucket credentials."
+          id: "bitbucket-creds"
+          password: "{AQAAABAAAAAwKjSIQ0C1kPp3SPVY52N3M6eDR7kFWq8IccyOo3nH9OejS1aQR/To/tu47tKmhV70EDHDG4amcM5iiFVgPaNslw==}"
+          scope: GLOBAL
+          username: "grantluis"
+      - file:
+          description: "Docker desktop config."
+          fileName: "config"
+          id: "docker-desktop"
+          scope: GLOBAL
+          secretBytes: "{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}"
+      - usernamePassword:
+          description: "Spring data source credentials."
+          id: "spring-datasource"
+          password: "{AQAAABAAAAAQBCSSw+p9raPyAdj4mtW/6rH7xGws6pNK4xRFtaizR5o=}"
+          scope: GLOBAL
+          username: "root"
+jenkins:
+  agentProtocols:
+  - "JNLP4-connect"
+  - "Ping"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  clouds:
+  - kubernetes:
+      containerCap: 10
+      containerCapStr: "10"
+      jenkinsTunnel: "jenkins-agent:50000"
+      jenkinsUrl: "http://jenkins:8080"
+      name: "kubernetes"
+      namespace: "jenkins"
+      serverUrl: "https://kubernetes.docker.internal:6443"
+  crumbIssuer:
+    standard:
+      excludeClientIPFromCrumb: false
+  disableRememberMe: false
+  disabledAdministrativeMonitors:
+  - "jenkins.diagnostics.ControllerExecutorsNoAgents"
+  labelAtoms:
+  - name: "built-in"
+  - name: "built-in-node"
+  labelString: "built-in-node"
+  markupFormatter: "plainText"
+  mode: EXCLUSIVE
+  myViewsTabBar: "standard"
+  numExecutors: 0
+  primaryView:
+    all:
+      name: "all"
+  projectNamingStrategy: "standard"
+  quietPeriod: 5
+  remotingSecurity:
+    enabled: true
+  scmCheckoutRetryCount: 0
+  securityRealm:
+    local:
+      allowsSignup: false
+      enableCaptcha: false
+      users:
+      - id: "root"
+        name: "Grant Emerson Luis"
+        properties:
+        - "myView"
+        - preferredProvider:
+            providerId: "default"
+        - "timezone"
+        - "experimentalFlags"
+        - mailer:
+            emailAddress: "grant.luis@argano.com"
+        - "apiToken"
+  slaveAgentPort: 50000
+  updateCenter:
+    sites:
+    - id: "default"
+      url: "https://updates.jenkins.io/update-center.json"
+  views:
+  - all:
+      name: "all"
+  viewsTabBar: "standard"
+globalCredentialsConfiguration:
+  configuration:
+    providerFilter: "none"
+    typeFilter: "none"
+security:
+  apiToken:
+    creationOfLegacyTokenEnabled: false
+    tokenGenerationOnCreationEnabled: false
+    usageStatisticsEnabled: true
+  gitHooks:
+    allowedOnAgents: false
+    allowedOnController: false
+  gitHostKeyVerificationConfiguration:
+    sshHostKeyVerificationStrategy: "knownHostsFileVerificationStrategy"
+unclassified:
+  buildDiscarders:
+    configuredBuildDiscarders:
+    - "jobBuildDiscarder"
+  buildStepOperation:
+    enabled: false
+  email-ext:
+    adminRequiredForTemplateTesting: false
+    allowUnregisteredEnabled: false
+    charset: "UTF-8"
+    debugMode: false
+    defaultBody: |-
+      $PROJECT_NAME - Build # $BUILD_NUMBER - $BUILD_STATUS:
+
+      Check console output at $BUILD_URL to view the results.
+    defaultSubject: "$PROJECT_NAME - Build # $BUILD_NUMBER - $BUILD_STATUS!"
+    defaultTriggerIds:
+    - "hudson.plugins.emailext.plugins.trigger.FailureTrigger"
+    maxAttachmentSize: -1
+    maxAttachmentSizeMb: -1
+    precedenceBulk: false
+    watchingEnabled: false
+  enrichedSummaryConfig:
+    enrichedSummaryEnabled: false
+    httpClientDelayBetweenRetriesInSeconds: 1
+    httpClientMaxRetries: 3
+    httpClientTimeoutInSeconds: 1
+  fingerprints:
+    fingerprintCleanupDisabled: false
+    storage: "file"
+  gitHubConfiguration:
+    apiRateLimitChecker: ThrottleForNormalize
+  gitHubPluginConfig:
+    hookUrl: "http://jenkins.local/github-webhook/"
+  globalTimeOutConfiguration:
+    operations:
+    - "abortOperation"
+    overwriteable: false
+  injectionConfig:
+    allowUntrusted: false
+    checkForBuildAgentErrors: false
+    enabled: false
+    enforceUrl: false
+    injectCcudExtension: false
+    injectMavenExtension: false
+  junitTestResultStorage:
+    storage: "file"
+  location:
+    adminAddress: "address not configured yet <nobody@nowhere>"
+    url: "http://jenkins.local/"
+  mailer:
+    charset: "UTF-8"
+    useSsl: false
+    useTls: false
+  pollSCM:
+    pollingThreadCount: 10
+  prismConfiguration:
+    theme: PRISM
+  scmGit:
+    addGitTagAction: false
+    allowSecondFetch: false
+    createAccountBasedOnEmail: false
+    disableGitToolChooser: false
+    hideCredentials: false
+    showEntireCommitSummaryInChanges: false
+    useExistingAccountWithSameEmail: false
+  timestamper:
+    allPipelines: false
+    elapsedTimeFormat: "'<b>'HH:mm:ss.S'</b> '"
+    systemTimeFormat: "'<b>'HH:mm:ss'</b> '"
+tool:
+  git:
+    installations:
+    - home: "git"
+      name: "Default"
+  mavenGlobalConfig:
+    globalSettingsProvider: "standard"
+    settingsProvider: "standard"

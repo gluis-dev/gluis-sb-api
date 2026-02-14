@@ -1,0 +1,75 @@
+jenkins:
+  numExecutors: 0
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+      - id: "${ADMIN_USERNAME}"
+        password: "${ADMIN_PASSWORD}"  
+  authorizationStrategy: loggedInUsersCanDoAnything
+  clouds:
+  - kubernetes:
+      jenkinsTunnel: "jenkins-agent:50000"
+      jenkinsUrl: "http://jenkins:8080"
+      name: "kubernetes"
+      namespace: "jenkins"
+      serverUrl: "https://kubernetes.docker.internal:6443"
+
+tool:
+  git:
+    installations:
+      - name: git
+        home: /usr/bin/git
+
+credentials:
+  system:
+    domainCredentials:
+    - credentials:
+      - usernamePassword:
+          description: "My Nexus credentials."
+          id: "ms3-nexus-creds"
+          password: "${MS3_NEXUS_PASSWORD}"
+          scope: GLOBAL
+          username: "${MS3_NEXUS_USERNAME}"
+      - usernamePassword:
+          description: "My Bitbucket credentials."
+          id: "bitbucket-creds"
+          password: "${BITBUCKET_PASSWORD}"
+          scope: GLOBAL
+          username: "${BITBUCKET_USERNAME}"
+      - string:
+          description: "Docker desktop config."
+          id: "docker-desktop"
+          scope: GLOBAL
+          secret: "${JENKINS_SA_TOKEN}"
+      - usernamePassword:
+          description: "Spring data source credentials."
+          id: "spring-datasource"
+          password: "${SPRING_DATASOURCE_PASSWORD}"
+          scope: GLOBAL
+          username: "${SPRING_DATASOURCE_USERNAME}"
+
+unclassified:
+  location:
+    adminAddress: "address not configured yet <nobody@nowhere>"
+    url: "http://jenkins.local/"
+
+jobs:
+  - script: >
+      pipelineJob('jenkins-on-kubernetes-pipeline'){
+        definition {
+          cpsScm {
+            scm{
+              git{
+                remote {
+                  credentials('bitbucket-creds')
+                  url('https://grantluis@bitbucket.org/shoshkey/gluis-sb-api.git')
+                }
+                branch('feature/k8s')
+              } 
+            }
+            scriptPath('kubernetes/jenkins/Jenkinsfile')
+            lightweight()
+          }
+        }
+      }

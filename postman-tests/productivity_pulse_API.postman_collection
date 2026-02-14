@@ -1,0 +1,3253 @@
+{
+	"info": {
+		"_postman_id": "3fe26388-a04f-465f-ae49-a2fe15432093",
+		"name": "Spring boot - Keycloak",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "27360547"
+	},
+	"item": [
+		{
+			"name": "Users",
+			"item": [
+				{
+					"name": "Successful user creation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {\r",
+									"    pm.response.to.have.status(201); // Verify that the status code of the response is 201, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should be empty\", function () {\r",
+									"    pm.expect(pm.response.text()).to.be.empty; // Ensure that the response has no content.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Location header is present\", function () {\r",
+									"    pm.response.to.have.header(\"Location\"); // Check if the response includes a 'Location' header, which may be useful for identifying the location of the newly created resource.\r",
+									"});\r",
+									"\r",
+									"var location = pm.response.headers.get(\"Location\"); // Get the value of the 'Location' header from the response.\r",
+									"var userId = location.substring(location.lastIndexOf(\"/\") + 1); // Extract the user ID from the 'Location' header URL.\r",
+									"pm.collectionVariables.set(\"userId\", userId); // Set the 'taskId' collection variable to the extracted task ID."
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"name\": \"John Doe\",\r\n  \"email\": \"john@example.com\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "User creation with missing fields",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should have error message\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Required fields are missing\"); // Ensure that the response contains an error message indicating that required fields are missing.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"name\": \"John Doe\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "User creation with invalid email format",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should have error message\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid email format\"); // Ensure that the response contains an error message indicating an invalid email format.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"name\": \"John Doe\",\r\n    \"email\": \"john.example\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful retrieval of users with default parameters",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {\r",
+									"    pm.response.to.have.status(200); // Verify that the status code of the response is 200, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should be an object\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData).to.be.an('object'); // Ensure that the response is an object.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should contain user fields\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    if(jsonData.length > 0) {\r",
+									"        pm.expect(jsonData[0]).to.have.keys('id', 'name', 'email', 'tasks'); // Verify that the response object contains the required user fields: 'id', 'name', 'email', and 'tasks'.\r",
+									"    }\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Tasks field is an array\", function () {\r",
+									"    var responseBody = pm.response.json();\r",
+									"    pm.expect(responseBody.content[0].tasks).to.be.an('array'); // Ensure that the 'tasks' field in the response object is an array.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful retrieval of users with pagination parameters",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {\r",
+									"    pm.response.to.have.status(200); // Verify that the status code of the response is 200, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should be an object\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData).to.be.an('object'); // Ensure that the response is an object.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should contain user fields\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    if(jsonData.length > 0) {\r",
+									"        pm.expect(jsonData[0]).to.have.keys('id', 'name', 'email', 'tasks'); // Verify that the response object contains the required user fields: 'id', 'name', 'email', and 'tasks'.\r",
+									"    }\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Tasks field is an array\", function () {\r",
+									"    var responseBody = pm.response.json();\r",
+									"    pm.expect(responseBody.content[0].tasks).to.be.an('array'); // Ensure that the 'tasks' field in the response object is an array.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users?page=0&pageSize=10",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "pageSize",
+									"value": "10"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve users with invalid pagination parameters",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid parameters\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid parameters\"); // Ensure that the response contains an error message indicating invalid parameters.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users?page=-1&pageSize=10",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "-1"
+								},
+								{
+									"key": "pageSize",
+									"value": "10"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve users with invalid filter parameters",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid parameters\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid parameters\"); // Ensure that the response contains an error message indicating invalid parameters.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{adminAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users?name=",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users"
+							],
+							"query": [
+								{
+									"key": "name",
+									"value": ""
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful retrieval of a specific user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {\r",
+									"    pm.response.to.have.status(200); // Verify that the status code of the response is 200, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should have id\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    var userId = pm.collectionVariables.get(\"userId\"); // Retrieve the value of the 'userId' collection variable.\r",
+									"    pm.expect(jsonData).to.have.property('id'); // Ensure that the response contains an 'id' property.\r",
+									"    pm.expect(jsonData.id.toString()).to.eql(userId); // Compare the 'id' values as strings.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users/{{userId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users",
+								"{{userId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve a specific user with invalid id",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid ID\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql('Invalid user ID'); // Ensure that the response contains an error message indicating an invalid user ID.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users/0",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users",
+								"0"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve a specific user with a non-existent id",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid ID\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql('User not found'); // Ensure that the response contains an error message indicating a non-existent user ID.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful update of a specific user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {\r",
+									"    pm.response.to.have.status(204); // Verify that the status code of the response is 204, indicating a successful request with no content.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should be empty\", function () {\r",
+									"    pm.expect(pm.response.text()).to.be.empty; // Ensure that the response has no content.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"name\": \"John Doe Updated\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users/{{userId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users",
+								"{{userId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update a user with invalid id",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid ID\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql('Invalid user ID.'); // Ensure that the response contains an error message indicating an invalid user ID.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"name\": \"John Doe Updated\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users/0",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users",
+								"0"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update a user with non-existent id",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for user not found error\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql('User not found'); // Ensure that the response contains an error message indicating 'User not found'.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"name\": \"John Doe Updated\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Tasks",
+			"item": [
+				{
+					"name": "Successful task creation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {\r",
+									"    pm.response.to.have.status(201); // Verify that the status code of the response is 201, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Location header exists\", function () {\r",
+									"    pm.response.to.have.header(\"Location\"); // Check if the response includes a 'Location' header.\r",
+									"});\r",
+									"\r",
+									"var location = pm.response.headers.get(\"Location\"); // Get the value of the 'Location' header from the response.\r",
+									"var taskId = location.substring(location.lastIndexOf(\"/\") + 1); // Extract the task ID from the 'Location' header URL.\r",
+									"pm.collectionVariables.set(\"taskId\", taskId); // Set the 'taskId' collection variable to the extracted task ID.\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"title\": \"Code review\",\r\n    \"duration\": 120,\r\n    \"user\": {\"id\":{{userId}}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Task creation without required field",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for missing title\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Required fields are missing\"); // Ensure that the response contains an error message indicating missing required fields.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"duration\": 120,\r\n    \"userId\": {{userId}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Task with null Title",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for missing title\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Required fields are missing\"); // Ensure that the response contains an error message indicating missing required fields.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"title\": null,\r\n    \"duration\": 120,\r\n    \"user\": {\"id\":{{userId}}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Create Task with Nonexistent User ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404, indicating a resource not found.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for nonexistent user\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"User not found\"); // Ensure that the response contains an error message indicating a nonexistent user.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"title\": \"New Task\",\r\n    \"duration\": 120,\r\n    \"user\": {\"id\":9999999}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful retrieval of tasks",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {\r",
+									"    pm.response.to.have.status(200); // Verify that the status code of the response is 200, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response must be an object\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData).to.be.an('object'); // Ensure that the response is an object.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"protocolProfileBehavior": {
+						"disableBodyPruning": true
+					},
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve Task List with invalid query parameters",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid parameters\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid parameters\"); // Ensure that the response contains an error message indicating invalid parameters.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks?page=0&pageSize=-1",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "pageSize",
+									"value": "-1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve Task List for Nonexistent User",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for non-existent user\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql('User not found'); // Ensure that the response contains an error message indicating a non-existent user.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks?userId=9999999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks"
+							],
+							"query": [
+								{
+									"key": "userId",
+									"value": "9999999"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful retrieval of a specific task",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {\r",
+									"    pm.response.to.have.status(200); // Verify that the status code of the response is 200, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should have id, title, duration, pomodoros, userId\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData).to.have.property('id'); // Ensure that the response contains an 'id' property.\r",
+									"    pm.expect(jsonData).to.have.property('title'); // Ensure that the response contains a 'title' property.\r",
+									"    pm.expect(jsonData).to.have.property('duration'); // Ensure that the response contains a 'duration' property.\r",
+									"    pm.expect(jsonData).to.have.property('pomodoros'); // Ensure that the response contains a 'pomodoros' property.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks/{{taskId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks",
+								"{{taskId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve a specific task with an invalid ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid task ID\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid task ID\"); // Ensure that the response contains an error message indicating an invalid task ID.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks/0",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks",
+								"0"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve a specific non-existing Task",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404, indicating a resource not found.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for not found task\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Task not found\"); // Ensure that the response contains an error message indicating a not found task.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful update of a specific task",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {\r",
+									"    pm.response.to.have.status(204); // Verify that the status code of the response is 204.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should be empty\", function () {\r",
+									"    pm.expect(pm.response.text()).to.be.empty; // Ensure that the response has no content.\r",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"title\": \"Updated Task\",\r\n    \"duration\": 150\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks/{{taskId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks",
+								"{{taskId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update Task with Invalid Field",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid request body\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid task ID or request body\"); // Ensure that the response contains an error message indicating an invalid task ID or request body.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"invalidField\": \"Invalid Data\"\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks/{{taskId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks",
+								"{{taskId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update a specific non-existing Task",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404, indicating a resource not found.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for not found task\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Task not found\"); // Ensure that the response contains an error message indicating a not found task.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"title\": \"Updated Task\",\r\n    \"duration\": 150\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Pomodoros",
+			"item": [
+				{
+					"name": "Successful pomodoro creation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {\r",
+									"    pm.response.to.have.status(201); // Verify that the status code of the response is 201, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response header contains location\", function () {\r",
+									"    pm.response.to.have.header(\"Location\"); // Check if the response includes a 'Location' header.\r",
+									"});\r",
+									"\r",
+									"var location = pm.response.headers.get(\"Location\"); // Get the value of the 'Location' header from the response.\r",
+									"var pomodoroId = location.substring(location.lastIndexOf(\"/\") + 1); // Extract the pomodoro ID from the 'Location' header URL.\r",
+									"pm.collectionVariables.set(\"pomodoroId\", pomodoroId); // Set the 'pomodoroId' collection variable to the extracted pomodoro ID.\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"duration\": 25,\r\n    \"breakDuration\": 5,\r\n    \"task\": {\"id\": {{taskId}}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Pomodoro creation with missing required fields",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Required fields are missing\"); // Ensure that the response contains an error message indicating required fields are missing.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"duration\": 25\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful retrieval of pomodoros",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {\r",
+									"    pm.response.to.have.status(200); // Verify that the status code of the response is 200, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response is an object\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData).to.be.a('object'); // Ensure that the response is an object.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve pomodoros with invalid parameters",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid parameters\"); // Ensure that the response contains an error message indicating invalid parameters.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros?page=-1",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "-1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve pomodoros with an invalid filter parameter",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid parameters\"); // Ensure that the response contains an error message indicating invalid parameters.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros?taskId=-1",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros"
+							],
+							"query": [
+								{
+									"key": "taskId",
+									"value": "-1"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Succesful retrieval of a specific pomodoro",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {\r",
+									"    pm.response.to.have.status(200); // Verify that the status code of the response is 200, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response is an object\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData).to.be.a('object'); // Ensure that the response is an object.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Pomodoro ID is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.id).to.eql(Number(pm.variables.get(\"pomodoroId\"))); // Ensure that the response's pomodoro ID matches the stored pomodoro ID.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/{{pomodoroId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"{{pomodoroId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve a pomodoro with an invalid ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid pomodoro ID\"); // Ensure that the response contains an error message indicating an invalid pomodoro ID.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/0",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"0"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve a pomodoro with a non-existent ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Pomodoro not found\"); // Ensure that the response contains an error message indicating 'Pomodoro not found'.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful update of a specific pomodoro",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {\r",
+									"    pm.response.to.have.status(204); // Verify that the status code of the response is 204.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should be empty\", function () {\r",
+									"    pm.expect(pm.response.text()).to.be.empty; // Ensure that the response has no content.\r",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"duration\": 30,\r\n    \"breakDuration\": 7\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/{{pomodoroId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"{{pomodoroId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update a pomodoro with an invalid ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response message is 'Invalid pomodoro ID'\", function () {\r",
+									"    var responseBody = pm.response.json();\r",
+									"    pm.expect(responseBody.message).to.eql(\"Invalid pomodoro ID\"); // Ensure that the response message is 'Invalid pomodoro ID'.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"duration\": 30,\r\n  \"breakDuration\": 7\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/0",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"0"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update a pomodoro with invalid duration",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response message is 'Invalid duration'\", function () {\r",
+									"    var responseBody = pm.response.json();\r",
+									"    pm.expect(responseBody.message).to.eql(\"Invalid duration\"); // Ensure that the response message is 'Invalid duration'.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"duration\": -25,\r\n    \"breakDuration\": 5,\r\n    \"task\": {\"id\": {{taskId}}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/{{pomodoroId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"{{pomodoroId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update a pomodoro with invalid break duration",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response message is 'Invalid break duration'\", function () {\r",
+									"    var responseBody = pm.response.json();\r",
+									"    pm.expect(responseBody.message).to.eql(\"Invalid break duration\"); // Ensure that the response message is 'Invalid break duration'.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"duration\": 25,\r\n    \"breakDuration\": -5,\r\n    \"task\": {\"id\": {{taskId}}}\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/{{pomodoroId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"{{pomodoroId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update a pomodoro with a non-existent ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404, indicating a resource not found.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response message is 'Pomodoro not found'\", function () {\r",
+									"    var responseBody = pm.response.json();\r",
+									"    pm.expect(responseBody.message).to.eql(\"Pomodoro not found\"); // Ensure that the response message is 'Pomodoro not found'.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n  \"duration\": 30,\r\n  \"breakDuration\": 7\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Meditations",
+			"item": [
+				{
+					"name": "Successful meditation creation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 201\", function () {\r",
+									"    pm.response.to.have.status(201); // Verify that the status code of the response is 201, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response header contains location\", function () {\r",
+									"    pm.response.to.have.header(\"Location\"); // Check if the response includes a 'Location' header.\r",
+									"});\r",
+									"\r",
+									"var location = pm.response.headers.get(\"Location\"); // Get the value of the 'Location' header from the response.\r",
+									"var meditationId = location.substring(location.lastIndexOf(\"/\") + 1); // Extract the meditation ID from the 'Location' header URL.\r",
+									"pm.collectionVariables.set(\"meditationId\", meditationId); // Set the 'meditationId' collection variable to the extracted meditation ID.\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"type\": \"mindfulness\",\r\n    \"duration\": 10,\r\n    \"pomodoro\": {\r\n        \"id\": {{pomodoroId}}\r\n    }\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Meditation creation with missing required fields",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for missing required fields\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql('Required fields are missing'); // Ensure that the response contains an error message indicating missing required fields.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"duration\": 10,\r\n    \"pomodoro\": {\r\n        \"id\": {{pomodoroId}}\r\n    }\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful retrieval of meditations",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {\r",
+									"    pm.response.to.have.status(200); // Verify that the status code of the response is 200, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response is an object\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData).to.be.a('object'); // Ensure that the response is an object.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Meditations have correct properties\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    if (jsonData.length > 0) {\r",
+									"        pm.expect(jsonData[0]).to.have.keys('id', 'type', 'duration'); // Verify that the first meditation object in the response has the expected properties: 'id', 'type', 'duration'.\r",
+									"    }\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations?page=0&pageSize=10",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "0"
+								},
+								{
+									"key": "pageSize",
+									"value": "10"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve meditations with invalid parameters",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid parameters\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql('Invalid parameters'); // Ensure that the response contains an error message indicating invalid parameters.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations?page=-1&pageSize=-10",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "-1"
+								},
+								{
+									"key": "pageSize",
+									"value": "-10"
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful retrieval of a specific meditation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 200\", function () {\r",
+									"    pm.response.to.have.status(200); // Verify that the status code of the response is 200, indicating a successful request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response is an object\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData).to.be.a('object'); // Ensure that the response is an object.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Meditation ID is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.id).to.eql(parseInt(pm.variables.get(\"meditationId\"))); // Ensure that the meditation ID in the response matches the stored meditation ID.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations/{{meditationId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations",
+								"{{meditationId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieve a specific meditation with an invalid ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid ID\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid meditation ID\"); // Ensure that the response contains an error message indicating an invalid meditation ID.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations/-1",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations",
+								"-1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Retrieva a specific meditation with a non-existent ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404, indicating a resource not found.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Meditation not found\"); // Ensure that the response contains an error message indicating \"Meditation not found\".\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful update of a specific meditation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {\r",
+									"    pm.response.to.have.status(204); // Verify that the status code of the response is 204.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should be empty\", function () {\r",
+									"    pm.expect(pm.response.text()).to.be.empty; // Ensure that the response has no content.\r",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"type\": \"guided\",\r\n    \"duration\": 15\r\n}\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations/{{meditationId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations",
+								"{{meditationId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update a specific meditation with an invalid ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid meditation ID\"); // Ensure that the response contains an error message indicating \"Invalid meditation ID\".\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"type\": \"guided\",\r\n    \"duration\": 15\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations/-1",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations",
+								"-1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update a specific meditation with an invalid duration",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid field\"); // Ensure that the response contains an error message indicating \"Invalid field\".\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"duration\": -10\r\n}\r\n",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations/{{meditationId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations",
+								"{{meditationId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Update a specific meditation with a non-existent ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404, indicating a resource not found.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message is correct\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Meditation not found\"); // Ensure that the response contains an error message indicating \"Meditation not found\".\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\r\n    \"type\": \"guided\",\r\n    \"duration\": 15\r\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "DeleteMethods",
+			"item": [
+				{
+					"name": "Delete a user with invalid id",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid ID\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql('Invalid user ID.'); // Ensure that the response contains an error message indicating an invalid user ID.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users/0",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users",
+								"0"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a specific user with a non-existent ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404, indicating a resource not found.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for invalid ID\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql('User not found'); // Ensure that the response contains an error message indicating that the user was not found.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a specific Task with an invalid ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for not found task\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Invalid task ID\"); // Ensure that the response contains an error message indicating an invalid task ID.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks/-1",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks",
+								"-1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a specific non-existing Task",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404, indicating a resource not found.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Error message for not found task\", function () {\r",
+									"    var jsonData = pm.response.json();\r",
+									"    pm.expect(jsonData.message).to.eql(\"Task not found\"); // Ensure that the response contains an error message indicating a not found task.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a specific pomodoro with an invalid ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response message is 'Invalid pomodoro ID'\", function () {\r",
+									"    var responseBody = pm.response.json();\r",
+									"    pm.expect(responseBody.message).to.eql(\"Invalid pomodoro ID\"); // Ensure that the response message is 'Invalid pomodoro ID'.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/0",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"0"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a specific pomodoro with a non-existent ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404, indicating a resource not found.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response message is 'Pomodoro not found'\", function () {\r",
+									"    var responseBody = pm.response.json();\r",
+									"    pm.expect(responseBody.message).to.eql(\"Pomodoro not found\"); // Ensure that the response message is 'Pomodoro not found'.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a specific meditation with an invalid ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 400\", function () {\r",
+									"    pm.response.to.have.status(400); // Verify that the status code of the response is 400, indicating a bad request.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response message is 'Invalid meditation ID'\", function () {\r",
+									"    var responseBody = pm.response.json();\r",
+									"    pm.expect(responseBody.message).to.eql(\"Invalid meditation ID\"); // Ensure that the response contains an error message indicating \"Invalid meditation ID\".\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations/-1",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations",
+								"-1"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Delete a specific meditation with a non-existent ID",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 404\", function () {\r",
+									"    pm.response.to.have.status(404); // Verify that the status code of the response is 404, indicating a resource not found.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response message is 'Meditation not found'\", function () {\r",
+									"    var responseBody = pm.response.json();\r",
+									"    pm.expect(responseBody.message).to.eql(\"Meditation not found\"); // Ensure that the response contains an error message indicating \"Meditation not found\".\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations/99999",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations",
+								"99999"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful deletion of a specific meditation",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {\r",
+									"    pm.response.to.have.status(204); // Verify that the status code of the response is 204, indicating a successful request with no content.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response has no body for a 204 status code\", function () {\r",
+									"    pm.expect(pm.response.text()).to.be.empty; // Ensure that the response has no body content, as expected for a 204 status code.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/meditations/{{meditationId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"meditations",
+								"{{meditationId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful deletion of a specific pomodoro",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {\r",
+									"    pm.response.to.have.status(204); // Verify that the status code of the response is 204, indicating a successful request with no content.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response has no body for a 204 status code\", function () {\r",
+									"    pm.expect(pm.response.text()).to.be.empty; // Ensure that the response has no body, as expected for a 204 status code.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/pomodoros/{{pomodoroId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"pomodoros",
+								"{{pomodoroId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful deletion of a specific task",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {\r",
+									"    pm.response.to.have.status(204); // Verify that the status code of the response is 204, indicating a successful request with no content.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should be empty\", function () {\r",
+									"    pm.expect(pm.response.text()).to.be.empty; // Ensure that the response has no content.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/tasks/{{taskId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"tasks",
+								"{{taskId}}"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "Successful deletion of a specific user",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Status code is 204\", function () {\r",
+									"    pm.response.to.have.status(204); // Verify that the status code of the response is 204, indicating a successful request with no content.\r",
+									"});\r",
+									"\r",
+									"pm.test(\"Response should be empty\", function () {\r",
+									"    pm.expect(pm.response.text()).to.be.empty; // Ensure that the response has no content.\r",
+									"});\r",
+									""
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{userAccessToken}}",
+								"type": "text"
+							}
+						],
+						"url": {
+							"raw": "{{protocol}}://{{serverURL}}:{{port}}/users/{{userId}}",
+							"protocol": "{{protocol}}",
+							"host": [
+								"{{serverURL}}"
+							],
+							"port": "{{port}}",
+							"path": [
+								"users",
+								"{{userId}}"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// helper function to check if token is expired",
+					"const isTokenExpired = (exp) => {",
+					"    const currentTime = Math.floor(new Date().getTime() / 1000);",
+					"    return currentTime >= exp;",
+					"};",
+					"",
+					"// Obtain admin access token",
+					"if (!pm.environment.get(\"adminAccessToken\") || isTokenExpired(pm.environment.get(\"adminTokenExpiration\"))) {",
+					"    console.log('Requesting new admin token');",
+					"    pm.sendRequest({",
+					"        url: \"http://localhost:8082/auth/realms/ProductivityPulseAPI/protocol/openid-connect/token\",",
+					"        method: 'POST',",
+					"        header: 'Content-Type:application/x-www-form-urlencoded',",
+					"        body: {",
+					"            mode: 'urlencoded',",
+					"            urlencoded: [",
+					"                {key: \"username\", value: \"test_admin\", disabled: false},",
+					"                {key: \"password\", value: \"rootpassword\", disabled: false},",
+					"                {key: \"grant_type\", value: \"password\", disabled: false},",
+					"                {key: \"client_id\", value: \"ProductivityPulseAPIClient\", disabled: false},",
+					"                {key: \"client_secret\", value: \"e8O2BiSj903SwHF476bf03TJG6pGWo84\", disabled: false}",
+					"            ]",
+					"        }",
+					"    }, function (err, res) {",
+					"        const responseJson = res.json();",
+					"        pm.environment.set(\"adminAccessToken\", responseJson.access_token);",
+					"        // Calculate and store the expiry time of the new token",
+					"        const newTokenExpiry = Math.floor(new Date().getTime() / 1000) + responseJson.expires_in;",
+					"        pm.environment.set(\"adminTokenExpiration\", newTokenExpiry);",
+					"    });",
+					"} else {",
+					"    console.log('Using stored admin token');",
+					"}",
+					"",
+					"// Obtain user access token",
+					"if (!pm.environment.get(\"userAccessToken\") || isTokenExpired(pm.environment.get(\"userTokenExpiration\"))) {",
+					"    console.log('Requesting new user token');",
+					"    pm.sendRequest({",
+					"        url: \"http://localhost:8082/auth/realms/ProductivityPulseAPI/protocol/openid-connect/token\",",
+					"        method: 'POST',",
+					"        header: 'Content-Type:application/x-www-form-urlencoded',",
+					"        body: {",
+					"            mode: 'urlencoded',",
+					"            urlencoded: [",
+					"                {key: \"username\", value: \"test_user\", disabled: false},",
+					"                {key: \"password\", value: \"rootpassword\", disabled: false},",
+					"                {key: \"grant_type\", value: \"password\", disabled: false},",
+					"                {key: \"client_id\", value: \"ProductivityPulseAPIClient\", disabled: false},",
+					"                {key: \"client_secret\", value: \"e8O2BiSj903SwHF476bf03TJG6pGWo84\", disabled: false}",
+					"            ]",
+					"        }",
+					"    }, function (err, res) {",
+					"        const responseJson = res.json();",
+					"        pm.environment.set(\"userAccessToken\", responseJson.access_token);",
+					"        // Calculate and store the expiry time of the new token",
+					"        const newTokenExpiry = Math.floor(new Date().getTime() / 1000) + responseJson.expires_in;",
+					"        pm.environment.set(\"userTokenExpiration\", newTokenExpiry);",
+					"    });",
+					"} else {",
+					"    console.log('Using stored user token');",
+					"}",
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "userId",
+			"value": ""
+		},
+		{
+			"key": "taskId",
+			"value": ""
+		},
+		{
+			"key": "pomodoroId",
+			"value": ""
+		},
+		{
+			"key": "meditationId",
+			"value": ""
+		}
+	]
+}

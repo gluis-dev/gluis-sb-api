@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+data:
+  SPRING_DATASOURCE_URL: "jdbc:mysql://mysql-service:3306/productivity_pulse_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"

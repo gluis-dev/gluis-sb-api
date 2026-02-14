@@ -1,0 +1,155 @@
+pipeline {
+
+    environment {
+        DOCKER_BUILDKIT = '0'
+    }
+
+    agent {
+        kubernetes {
+            yamlFile 'kubernetes/jenkins/pipeline-pod.yaml'
+        }
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'feature/k8s', credentialsId: 'bitbucket-creds', url: 'https://grantluis@bitbucket.org/shoshkey/gluis-sb-api.git'
+            }
+        }
+        stage('Build Docker Image') {
+            steps {
+                container('docker-build') {
+                    withCredentials([usernamePassword(credentialsId: 'ms3-nexus-creds', usernameVariable: 'DOCKER_USERNAME', passwordVariable: 'DOCKER_PASSWORD')]) {
+                        sh 'docker login docker-public.digital.argano.com --username=${DOCKER_USERNAME} --password=${DOCKER_PASSWORD}'
+                        sh 'docker build -t docker-public.digital.argano.com/productivity-pulse-api:latest .'
+                    }    
+                }
+            }
+        }
+        stage('Unit Test') {
+            steps {
+                container('maven') {
+                    sh 'mvn clean test'
+                    sh 'mvn jacoco:report'
+                    sh 'ls -al target/site/'
+            }
+                }
+        }         
+        stage('Setup') {
+            steps {
+                container('maven') {
+                        withCredentials([usernamePassword(credentialsId: 'spring-datasource', usernameVariable: 'SPRING_DATASOURCE_USERNAME', passwordVariable: 'SPRING_DATASOURCE_PASSWORD')]) {
+                            sh 'export SPRING_DATASOURCE_USERNAME=$SPRING_DATASOURCE_USERNAME && export SPRING_DATASOURCE_PASSWORD=$SPRING_DATASOURCE_PASSWORD && mvn clean spring-boot:run &'
+                        }
+                }
+                script {
+                    def is_healthy = false
+                    timeout(time: 5, unit: 'MINUTES') {
+                        waitUntil {
+                            def response = sh(script: "curl -o /dev/null -s -w '%{http_code}' http://localhost:8081", returnStatus: true)
+                            if (response == 0){
+                                def code = sh(script: "curl -o /dev/null -s -w '%{http_code}' http://localhost:8081", returnStdout: true).trim()
+                                is_healthy = code == "401"
+                            }
+                            return is_healthy
+                        }
+                    }
+                    if (!is_healthy) {
+                        error "Spring Boot app did not start within the timeout."
+                    }
+                }
+                script{
+                    def is_healthy = false
+                    timeout(time: 5, unit: 'MINUTES') {
+                        waitUntil {
+                            def response = sh(script: "curl -o /dev/null -s -w '%{http_code}' http://localhost:8080/auth/", returnStatus: true)
+                            if (response == 0){
+                                def code = sh(script: "curl -o /dev/null -s -w '%{http_code}' http://localhost:8080/auth/", returnStdout: true).trim()
+                                is_healthy = code == "200"
+                            }
+                            return is_healthy
+                        }
+                    }
+                }                    
+            }
+        }
+        stage('Integration Test') {
+            steps {
+                container('postman') {
+                    // Check current directory
+                    sh 'pwd'
+
+                    // Create the newman directory
+                    sh 'mkdir -p newman'
+
+                    // Run the Newman command and log everything to a file for review
+                    sh 'newman run $(pwd)/postman-tests/jenkins_on_kubernetes_productivity_pulse_API.postman_collection -e $(pwd)/postman-tests/jenkins_on_kubernetes_productivity_pulse_API.postman_environment --reporters cli,html --reporter-html-export $(pwd)/postmantests-report.html | tee newman_run_output.log'
+                    
+                    // Ensure permissions and ownership within the container
+                    sh 'chmod -R 755 newman/'
+                    sh 'chown -R node:node newman/'
+
+                    // List the contents of the directory to verify the report was generated
+                    sh 'ls -al'
+                    sh 'cat newman_run_output.log'
+                }    
+            }
+            post {
+                always {
+                    publishHTML (target: [
+                        allowMissing: false,
+                        alwaysLinkToLastBuild: false,
+                        keepAll: true,
+                        reportDir: '.',
+                        reportFiles: 'postmantests-report.html',
+                        reportName: 'Postman Test Report'
+                    ])
+                }
+            }
+        }
+        stage('Load Test') {
+            steps {
+                container('jmeter') {
+                    sh 'jmeter -n -t jmeter-tests/jenkins_on_kubernetes_productivity_pulse_API_test_plan.jmx -l jmeter-test-results/testresults.jtl -j jmeter-test-results/jmeter.log -f'
+                    sh 'rm -rf jmeter-tests-report-output-directory'
+                    sh 'mkdir jmeter-tests-report-output-directory'
+                    sh 'jmeter -j jmeter-test-results/jmeter.log -g jmeter-test-results/testresults.jtl -o jmeter-tests-report-output-directory'
+                }
+            }
+            post {
+                always {
+                    publishHTML (target: [
+                        allowMissing: false,
+                        alwaysLinkToLastBuild: false,
+                        keepAll: true,
+                        reportDir: 'jmeter-tests-report-output-directory/',
+                        reportFiles: 'index.html',
+                        reportName: 'JMeter Load Test Report'
+                    ])
+                }
+            }
+        }
+        stage('Build') {
+            steps {
+                container('maven') {
+                    sh 'mvn clean package -DskipTests'
+                }
+            }
+        }       
+        stage('Push Docker Image') {
+            steps {
+                container('docker-build') {
+                    withCredentials([usernamePassword(credentialsId: 'ms3-nexus-creds', usernameVariable: 'DOCKER_USERNAME', passwordVariable: 'DOCKER_PASSWORD')]) {
+                        sh 'docker login docker-public.digital.argano.com --username=${DOCKER_USERNAME} --password=${DOCKER_PASSWORD}'
+                        sh 'docker push docker-public.digital.argano.com/productivity-pulse-api:latest'
+                    }    
+                }
+            }
+        }
+        stage('Log Pipeline Completion') {
+            steps {
+                echo 'Pipeline has completed successfully!' 
+            }
+        }        
+    }  
+}

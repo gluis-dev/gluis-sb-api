@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+    spec:
+      containers:
+      - name: keycloak
+        image: jboss/keycloak
+        env:
+          - name: KEYCLOAK_USER
+            value: root
+          - name: KEYCLOAK_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: KEYCLOAK_PASSWORD
+          - name: KEYCLOAK_IMPORT
+            value: /opt/jboss/keycloak/standalone/configuration/realms/realm-export-keycloak.json
+        ports:
+        - containerPort: 8080
+        volumeMounts:
+          - name: keycloak-config
+            mountPath: /opt/jboss/keycloak/standalone/configuration/realms
+          - name: keycloak-data
+            mountPath: /opt/jboss/keycloak/standalone/data
+        resources:
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+      volumes:
+      - name: keycloak-config
+        configMap:
+          name: keycloak-config
+      - name: keycloak-data
+        emptyDir: {}

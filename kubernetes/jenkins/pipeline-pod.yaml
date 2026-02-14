@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pipeline-pod
+  namespace: jenkins
+  labels:
+    name: pipeline-pod
+spec:
+  containers:
+  - name: docker-build
+    image: docker:20.10.12-dind
+    securityContext:
+      privileged: true
+    volumeMounts:
+    - name: docker-storage
+      mountPath: /var/lib/docker
+  - name: k8s-tools
+    image: joshendriks/alpine-k8s
+    tty: true
+  - name: keycloak
+    image: jboss/keycloak
+    env:
+      - name: KEYCLOAK_USER
+        value: root
+      - name: KEYCLOAK_PASSWORD
+        value: rootpassword
+      - name: KEYCLOAK_FRONTEND_URL
+        value: http://localhost:8080/auth
+      - name: KEYCLOAK_IMPORT
+        value: /opt/jboss/keycloak/standalone/configuration/realms/realm-export-jenkins-kubernetes.json
+      - name: JGROUPS_DISCOVERY_PROTOCOL
+        value: kubernetes.KUBE_PING        
+    volumeMounts:
+    - name: keycloak-config
+      mountPath: /opt/jboss/keycloak/standalone/configuration/realms
+      readOnly: true
+    - name: keycloak-data
+      mountPath: /opt/jboss/keycloak/standalone/data  
+  - name: maven
+    image: maven:3.9.3-eclipse-temurin-17
+    tty: true 
+    command: ['cat']
+  - name: db
+    image: mysql:8.0.27
+    env:
+      - name: MYSQL_DATABASE
+        value: productivity_pulse_db
+      - name: DB_URL
+        value: jdbc:mysql://localhost:3306/productivity_pulse_db  
+      - name: MYSQL_ROOT_PASSWORD
+        value: rootpassword  
+  - name: postman
+    image: postman/newman
+    tty: true 
+    command: ['cat']
+  - name: jmeter
+    image: justb4/jmeter
+    tty: true 
+    command: ['cat']
+  volumes:
+  - name: docker-storage
+    emptyDir: {}
+  - name: keycloak-config
+    configMap:  
+        name: keycloak-config
+  - name: keycloak-data
+    emptyDir: {}      
+  terminationGracePeriodSeconds: 0
+  imagePullSecrets:
+  - name: nexus

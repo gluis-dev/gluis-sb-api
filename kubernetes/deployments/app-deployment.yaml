@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: productivitypulse-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: productivitypulse-app
+  template:
+    metadata:
+      labels:
+        app: productivitypulse-app
+    spec:
+      imagePullSecrets:
+        - name: regcred
+      containers:
+      - name: productivitypulse-app
+        image: docker-public.digital.argano.com/productivity-pulse-api:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 8081
+        env:
+          - name: SPRING_DATASOURCE_URL
+            value: jdbc:mysql://mysql-service:3306/productivity_pulse_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+          - name: SPRING_DATASOURCE_USERNAME
+            value: root
+          - name: SPRING_DATASOURCE_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: db-credentials
+                key: MYSQL_ROOT_PASSWORD
+        resources:
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+          requests:
+            memory: "256Mi"
+            cpu: "250m"
+

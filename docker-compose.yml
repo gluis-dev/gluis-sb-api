@@ -1,0 +1,55 @@
+version: '3.1'
+
+services:
+
+  db:
+    image: mysql:8.0
+    command: --default-authentication-plugin=mysql_native_password
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: productivity_pulse_db
+    ports:
+      - 3306:3306
+
+  adminer:
+    image: adminer
+    restart: always
+    ports:
+      - 8080:8080
+
+  app:
+    build: 
+        context: .
+        dockerfile: Dockerfile
+    restart: always
+    depends_on:
+      - db
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/productivity_pulse_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      - SPRING_DATASOURCE_USERNAME=root
+      - SPRING_DATASOURCE_PASSWORD=rootpassword
+    ports:
+      - 8081:8081
+
+  keycloak:
+    image: jboss/keycloak
+    environment:
+      - KEYCLOAK_USER=root
+      - KEYCLOAK_PASSWORD=rootpassword
+      - KEYCLOAK_IMPORT=/opt/jboss/keycloak/standalone/configuration/realms/realm-export.json
+    volumes:
+      - ./keycloak-config/realm-export.json:/opt/jboss/keycloak/standalone/configuration/realms
+      - keycloak-data:/opt/jboss/keycloak/standalone/data
+    ports:
+      - 8082:8080
+    restart: on-failure
+    healthcheck:
+        test: ["CMD", "curl", "-f", "http://keycloak:8080/auth/"]
+        interval: 5s
+        timeout: 2s
+        retries: 15
+
+volumes:
+  keycloak-data: {}
+  

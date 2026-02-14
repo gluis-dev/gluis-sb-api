@@ -1,0 +1,129 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKER_BUILDKIT = '0'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'feature/jenkins', url: 'https://grantluis@bitbucket.org/shoshkey/gluis-sb-api.git'
+            }
+        }
+        stage('Unit Test') {
+            steps {
+                bat 'mvn clean verify'
+            }
+            post {
+                always {
+                    junit 'target/surefire-reports/*.xml'
+                    publishHTML (target: [
+                        allowMissing: false,
+                        alwaysLinkToLastBuild: false,
+                        keepAll: true,
+                        reportDir: 'target/site/jacoco/',
+                        reportFiles: 'index.html',
+                        reportName: 'Code Coverage Report'
+                    ])
+                }
+            }
+        }
+        stage('Build Docker Image') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'docker', usernameVariable: 'DOCKER_USERNAME', passwordVariable: 'DOCKER_PASSWORD')]) {
+                    bat 'docker login docker-public.digital.argano.com --username=%DOCKER_USERNAME% --password=%DOCKER_PASSWORD%'
+                    bat 'docker build -t docker-public.digital.argano.com/productivity-pulse-api:latest .'
+                }
+            }
+        }
+        stage('Setup') {
+            steps {
+                script {
+                    withCredentials([usernamePassword(credentialsId: 'spring-datasource', usernameVariable: 'SPRING_DATASOURCE_USERNAME', passwordVariable: 'SPRING_DATASOURCE_PASSWORD')]) {
+                        bat 'set SPRING_DATASOURCE_USERNAME=%SPRING_DATASOURCE_USERNAME% && set SPRING_DATASOURCE_PASSWORD=%SPRING_DATASOURCE_PASSWORD% && docker-compose up -d'
+                    }
+                }
+            }
+        }
+        stage('Wait for Keycloak'){
+            steps {
+                script{
+                    timeout(time : 4 , unit: 'MINUTES'){
+                        waitUntil {
+                            def rawOutput = bat(returnStdout: true, script: 'docker inspect --format="{{.State.Health.Status}}" productivity-pulse-api_pipeline-keycloak-1').trim()
+                            echo "Raw Output: ${rawOutput}"
+                            def isHealthy = (rawOutput =~ /\bhealthy$/).find()
+                            echo "Is healthy: ${isHealthy}"
+
+                            if (isHealthy) {
+                                echo "Keycloak container is healthy."
+                                return true
+                            } else {
+                                sleep(time: 10, unit: 'SECONDS')
+                                return false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        stage('Integration Test') {
+            steps {
+                bat 'newman run postman-tests/productivity_pulse_API.postman_collection -e postman-tests/productivity_pulse_API.postman_environment --reporters cli,html --reporter-html-export newman/postmantests-report.html'
+            }
+            post {
+                always {
+                    publishHTML (target: [
+                        allowMissing: false,
+                        alwaysLinkToLastBuild: false,
+                        keepAll: true,
+                        reportDir: 'newman/',
+                        reportFiles: 'postmantests-report.html',
+                        reportName: 'Postman Test Report'
+                    ])
+                }
+            }
+        }
+        stage('Load Test') {
+            steps {
+                bat 'jmeter -n -t jmeter-tests/productivity_pulse_API_test_plan.jmx -l jmeter-test-results/testresults.jtl -j jmeter-test-results/jmeter.log -f'
+                bat 'if exist jmeter-tests-report-output-directory rmdir /S /Q jmeter-tests-report-output-directory'
+                bat 'md jmeter-tests-report-output-directory'
+                bat 'jmeter -j jmeter-test-results/jmeter.log -g jmeter-test-results/testresults.jtl -o jmeter-tests-report-output-directory'
+            }
+            post {
+                always {
+                    publishHTML (target: [
+                        allowMissing: false,
+                        alwaysLinkToLastBuild: false,
+                        keepAll: true,
+                        reportDir: 'jmeter-tests-report-output-directory/',
+                        reportFiles: 'index.html',
+                        reportName: 'JMeter Load Test Report'
+                    ])
+                }
+            }
+        }
+        stage('Build') {
+            steps {
+                bat 'mvn clean package -DskipTests'
+            }
+        }
+        stage('Push Docker Image') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'docker', usernameVariable: 'DOCKER_USERNAME', passwordVariable: 'DOCKER_PASSWORD')]) {
+                    bat 'docker login docker-public.digital.argano.com --username=%DOCKER_USERNAME% --password=%DOCKER_PASSWORD%'
+                    bat 'docker push docker-public.digital.argano.com/productivity-pulse-api:latest'
+                }
+            }
+        }
+    }
+    post {
+            always {
+                script {
+                    bat 'docker-compose down'
+                }
+            }
+    }   
+}

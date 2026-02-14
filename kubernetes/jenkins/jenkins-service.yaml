@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: jenkins
+  namespace: jenkins
+spec:
+  type: NodePort
+  ports:
+  - protocol: TCP
+    nodePort: 32080
+    port: 8080
+    targetPort: 8080
+    name: jenkins-dashboard
+  selector:
+    app: jenkins
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: jenkins-agent
+  namespace: jenkins
+spec:
+  type: ClusterIP
+  ports:
+    - protocol: TCP
+      port: 50000
+      targetPort: 50000
+      name: agent-listener
+  selector:
+    app: jenkins

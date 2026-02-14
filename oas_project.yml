@@ -1,0 +1,1432 @@
+openapi: "3.0.3"
+info:
+  title: "Productivity Pulse API"
+  description: >-
+    This API is designed to support users in managing time, maintaining productivity, and practicing mindfulness. Users can create, manage, and track Pomodoro sessions, a time-management method developed by Francesco Cirillo in the late 1980s. The technique uses a timer to break work into intervals, traditionally 25 minutes in length, separated by short breaks. For more details, check this [link](https://en.wikipedia.org/wiki/Pomodoro_Technique).
+  termsOfService: "http://example.com/terms/"
+  contact:
+    email: "grant.luis@argano.com"
+  license:
+    name: "Apache 2.0"
+    url: "http://www.apache.org/licenses/LICENSE-2.0.html"
+  version: "1.0.0"
+servers:
+  - url: "http://localhost:8081"
+tags:
+  - name: Users
+    description: Operations related to Users.
+  - name: Tasks
+    description: Operations related to Tasks.
+  - name: Pomodoros
+    description: Operations related to Pomodoro sessions.
+  - name: Meditations
+    description: Operations related to Meditations.
+
+paths:
+  /users:
+    post:
+      tags:
+        - Users
+      summary: Create a new user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: User created successfully
+          headers: 
+            Location: 
+              description: URL of the created user
+              schema: 
+                type: string
+                format: uri
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingRequiredFields:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Required fields are missing or invalid
+                    details: Missing name or email, or invalid email format
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to create user due to a server issue
+
+    get:
+      tags:
+        - Users
+      summary: Retrieve a list of users
+      parameters:
+        - name: page
+          in: query
+          description: Page number to retrieve
+          schema:
+            type: integer
+            default: 1
+          required: false
+        - name: pageSize
+          in: query
+          description: Number of users per page
+          schema:
+            type: integer
+            default: 10
+          required: false
+        - name: name
+          in: query
+          description: Filter users by name
+          schema:
+            type: string
+          required: false
+      responses:
+        '200':
+          description: A list of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+              examples:
+                usersList:
+                  value:
+                    - id: 1
+                      name: John Doe
+                      email: john@example.com
+                      tasks:
+                        - id: 101
+                          title: Code review
+                          duration: 120
+                          pomodoros: [1, 2]
+                          userId: 1
+                    - id: 2
+                      name: Jane Smith
+                      email: jane@example.com
+                      tasks: []
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidParameters:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid parameters
+                    details: Invalid pagination parameters or filter parameters
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to retrieve users due to a server issue
+
+  /users/{id}:
+    get:
+      tags:
+        - Users
+      summary: Retrieve a user by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the user
+      responses:
+        '200':
+          description: A specific user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              examples:
+                userDetails:
+                  value:
+                    id: 1
+                    name: John Doe
+                    email: john@example.com
+                    tasks:
+                      - id: 101
+                        title: Code review
+                        duration: 120
+                        pomodoros: [1, 2]
+                        userId: 1
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid user ID
+                    details: User ID must be a positive integer
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: User not found
+                    details: User with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to retrieve user due to a server issue
+    patch:
+      tags:
+        - Users
+      summary: Update a user by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the user
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserUpdate'
+      responses:
+        '204':
+          description: User updated successfully
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidIdOrRequestBody:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid user ID or request body
+                    details: User ID must be a positive integer, or request body contains invalid fields
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: User not found
+                    details: User with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to update user due to a server issue
+    delete:
+      tags:
+        - Users
+      summary: Delete a user by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the user
+      responses:
+        '204':
+          description: User deleted successfully
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid user ID
+                    details: User ID must be a positive integer
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: User not found
+                    details: User with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to delete user due to a server issue
+
+  /tasks:
+    post:
+      tags:
+        - Tasks
+      summary: Create a new task
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: Task created successfully
+          headers: 
+            Location: 
+              description: URL of the created task
+              schema: 
+                type: string
+                format: uri
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingRequiredFields:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Required fields are missing
+                    details: Missing title or userId
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to create task due to a server issue
+  
+    get:
+      tags:
+        - Tasks
+      summary: Retrieve a list of tasks
+      parameters:
+        - name: page
+          in: query
+          description: Page number to retrieve
+          schema:
+            type: integer
+            default: 1
+          required: false
+        - name: pageSize
+          in: query
+          description: Number of tasks per page
+          schema:
+            type: integer
+            default: 10
+          required: false
+        - name: userId
+          in: query
+          description: Filter tasks by user ID
+          schema:
+            type: integer
+          required: false
+      responses:
+        '200':
+          description: A list of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+              example:
+              - id: 1
+                title: Complete OAS project
+                duration: 120
+                pomodoros: [1,2]
+                userId: 1
+              - id: 2
+                title: Finish Udemy course
+                duration: 60
+                pomodoros: []
+                userId: 1
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidParameters:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid parameters
+                    details: Invalid pagination parameters or filter parameters
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to retrieve tasks due to a server issue
+
+  /tasks/{id}:
+    get:
+      tags:
+        - Tasks
+      summary: Retrieve a task by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the task
+      responses:
+        '200':
+          description: A specific task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              examples:
+                taskDetails:
+                  value:
+                    id: 1
+                    title: 'Connect Git to Bitbucket'
+                    duration: 90
+                    pomodoros: [1, 2]
+                    user_id: 1
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid task ID
+                    details: Task ID must be a positive integer
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Task not found
+                    details: Task with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to retrieve task due to a server issue
+
+    patch:
+      tags:
+        - Tasks
+      summary: Update a task by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the task
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '204':
+          description: Task updated successfully
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidIdOrRequestBody:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid task ID or request body
+                    details: Task ID must be a positive integer, or request body contains invalid fields
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Task not found
+                    details: Task with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to update task due to a server issue
+
+    delete:
+      tags:
+        - Tasks
+      summary: Delete a task by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the task
+      responses:
+        '204':
+          description: Task deleted successfully
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid task ID
+                    details: Task ID must be a positive integer
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Task not found
+                    details: Task with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to delete task due to a server issue
+
+
+  /pomodoros:
+    post:
+      tags:
+        - Pomodoros
+      summary: Create a new pomodoro
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PomodoroCreate'
+      responses:
+        '201':
+          description: Pomodoro created successfully
+          headers: 
+            Location: 
+              description: URL of the created pomodoro
+              schema: 
+                type: string
+                format: uri
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingRequiredFields:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Required fields are missing
+                    details: Missing duration, breakDuration, or taskId
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to create pomodoro due to a server issue
+
+    get:
+      tags:
+        - Pomodoros
+      summary: Retrieve a list of pomodoros
+      parameters:
+        - name: page
+          in: query
+          description: Page number to retrieve
+          schema:
+            type: integer
+            default: 1
+          required: false
+        - name: pageSize
+          in: query
+          description: Number of pomodoros per page
+          schema:
+            type: integer
+            default: 10
+          required: false
+        - name: taskId
+          in: query
+          description: Filter pomodoros by task ID
+          schema:
+            type: integer
+          required: false
+      responses:
+        '200':
+          description: A list of pomodoros
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pomodoro'
+              examples:
+                pomodorosList:
+                  value:
+                    - id: 1
+                      duration: 25
+                      breakDuration: 5
+                      meditations: [1]
+                      taskId: 1
+                    - id: 2
+                      duration: 25
+                      breakDuration: 5
+                      meditations: []
+                      taskId: 2
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidParameters:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid parameters
+                    details: Invalid pagination parameters or filter parameters
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to retrieve pomodoros due to a server issue
+
+  /pomodoros/{id}:
+    get:
+      tags:
+        - Pomodoros
+      summary: Retrieve a pomodoro by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the pomodoro
+      responses:
+        '200':
+          description: A specific pomodoro
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pomodoro'
+              examples:
+                pomodoroDetails:
+                  value:
+                    id: 1
+                    duration: 25
+                    breakDuration: 5
+                    meditations: [1]
+                    taskId: 1
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid pomodoro ID
+                    details: Pomodoro ID must be a positive integer
+        '404':
+          description: Pomodoro not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Pomodoro not found
+                    details: Pomodoro with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to retrieve pomodoro due to a server issue
+
+    patch:
+      tags:
+        - Pomodoros
+      summary: Update a pomodoro by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the pomodoro
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PomodoroUpdate'
+      responses:
+        '204':
+          description: Pomodoro updated successfully
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidIdOrRequestBody:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid pomodoro ID or request body
+                    details: Pomodoro ID must be a positive integer, or request body contains invalid fields
+        '404':
+          description: Pomodoro not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Pomodoro not found
+                    details: Pomodoro with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to update pomodoro due to a server issue
+
+    delete:
+      tags:
+        - Pomodoros
+      summary: Delete a pomodoro by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the pomodoro
+      responses:
+        '204':
+          description: Pomodoro deleted successfully
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid pomodoro ID
+                    details: Pomodoro ID must be a positive integer
+        '404':
+          description: Pomodoro not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Pomodoro not found
+                    details: Pomodoro with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to delete pomodoro due to a server issue
+
+  /meditations:
+    post:
+      tags:
+        - Meditations
+      summary: Create a new meditation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeditationCreate'
+      responses:
+        '201':
+          description: Meditation created successfully
+          headers: 
+            Location: 
+              description: URL of the created meditation
+              schema: 
+                type: string
+                format: uri
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                missingRequiredFields:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Required fields are missing
+                    details: Missing type, duration, or pomodoroId
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to create meditation due to a server issue
+
+    get:
+      tags:
+        - Meditations
+      summary: Retrieve a list of meditations
+      parameters:
+        - name: page
+          in: query
+          description: Page number to retrieve
+          schema:
+            type: integer
+            default: 1
+          required: false
+        - name: pageSize
+          in: query
+          description: Number of meditations per page
+          schema:
+            type: integer
+            default: 10
+          required: false
+        - name: pomodoroId
+          in: query
+          description: Filter meditations by pomodoro ID
+          schema:
+            type: integer
+          required: false
+      responses:
+        '200':
+          description: A list of meditations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Meditation'
+              examples:
+                meditationsList:
+                  value:
+                    - id: 1
+                      type: mindfulness
+                      duration: 10
+                      pomodoroId: 1
+                    - id: 2
+                      type: guided
+                      duration: 15
+                      pomodoroId: 3
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidParameters:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid parameters
+                    details: Invalid pagination parameters or filter parameters
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to retrieve meditations due to a server issue
+
+  /meditations/{id}:
+    get:
+      tags:
+        - Meditations
+      summary: Retrieve a meditation by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the meditation
+      responses:
+        '200':
+          description: A meditation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meditation'
+              examples:
+                meditationDetails:
+                  value:
+                    id: 1
+                    type: mindfulness
+                    duration: 10
+                    pomodoroId: 1
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid meditation ID
+                    details: Meditation ID must be a positive integer
+        '404':
+          description: Meditation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Meditation not found
+                    details: Meditation with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to retrieve meditation due to a server issue
+
+    patch:
+      tags:
+        - Meditations
+      summary: Update a meditation by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the meditation
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeditationUpdate'
+      responses:
+        '204':
+          description: Meditation updated successfully
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidIdOrRequestBody:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid meditation ID or request body
+                    details: Meditation ID must be a positive integer, or request body contains invalid fields
+        '404':
+          description: Meditation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Meditation not found
+                    details: Meditation with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to update meditation due to a server issue
+
+    delete:
+      tags:
+        - Meditations
+      summary: Delete a meditation by ID
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: Unique identifier of the meditation
+      responses:
+        '204':
+          description: Meditation deleted successfully
+        '400':
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                invalidId:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Invalid meditation ID
+                    details: Meditation ID must be a positive integer
+        '404':
+          description: Meditation not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                notFound:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: Meditation not found
+                    details: Meditation with ID 999 does not exist
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                internalError:
+                  value:
+                    timestamp: '2023-05-05T10:30:00Z'
+                    message: An internal error occurred
+                    details: Unable to delete meditation due to a server issue
+
+components:
+  schemas:
+    Error:
+        type: object
+        properties:
+          timestamp:
+            type: string
+            format: date-time
+            description: Timestamp of when the error occurred
+          message:
+            type: string
+            description: A brief description of the error
+          details:
+            type: string
+            description: More detailed information about the error
+            
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the user
+        name:
+          type: string
+          description: The user's name
+        email:
+          type: string
+          description: The user's email address
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Task'
+          description: The list of tasks created by the user
+      required:
+        - id
+        - name
+        - email
+      example:
+        id: 1
+        name: John Doe
+        email: john.doe@example.com
+        tasks:
+          - id: 101
+            title: Code review
+            duration: 120
+            pomodoros: [1, 2]
+            userId: 1   
+
+    Task:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the task
+        title:
+          type: string
+          description: The title of the task
+        duration:
+          type: integer
+          description: The estimated duration of the task in minutes
+        pomodoros:
+          type: array
+          items:
+            type: integer
+          description: The list of pomodoros associated with the task (referenced by their IDs)
+        userId:
+          type: integer
+          description: The ID of the user who created the task
+      required:
+        - id
+        - title
+        - userId
+      example:
+        id: 101
+        title: Code review
+        duration: 120
+        pomodoros: [1, 2]
+        userId: 1
+
+    Pomodoro:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the pomodoro
+        duration:
+          type: integer
+          description: The duration of the pomodoro in minutes
+        breakDuration:
+          type: integer
+          description: The duration of the break in minutes between pomodoros
+        meditations:
+          type: array
+          items:
+            type: integer
+          description: The list of meditations performed during the break (referenced by their IDs)
+        taskId:
+          type: integer
+          description: The ID of the task that this pomodoro is associated with
+      required:
+        - id
+        - duration
+        - breakDuration
+        - taskId
+      example:
+        id: 1
+        duration: 25
+        breakDuration: 5
+        meditations: [1]
+        taskId: 101
+
+    Meditation:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the meditation
+        type:
+          type: string
+          description: The type of meditation (e.g. mindfulness, guided, etc.)
+        duration:
+          type: integer
+          description: The duration of the meditation in minutes
+        pomodoroId:
+          type: integer
+          description: The ID of the pomodoro during which this meditation was performed
+      required:
+        - id
+        - type
+        - duration
+        - pomodoroId
+      example:
+        id: 1
+        type: mindfulness
+        duration: 5
+        pomodoroId: 1
+
+    UserCreate:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The user's name
+          example: John Doe
+        email:
+          type: string
+          description: The user's email address
+          example: john.doe@example.com
+      required:
+        - name
+        - email
+
+    TaskCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          description: The title of the task
+          example: Code review
+        duration:
+          type: integer
+          description: The estimated duration of the task in minutes
+          example: 120
+        userId:
+          type: integer
+          description: The ID of the user who created the task
+          example: 1
+      required:
+        - title
+        - userId
+
+    PomodoroCreate:
+      type: object
+      properties:
+        duration:
+          type: integer
+          description: The duration of the pomodoro in minutes
+          example: 25
+        breakDuration:
+          type: integer
+          description: The duration of the break in minutes between pomodoros
+          example: 5
+        taskId:
+          type: integer
+          description: The ID of the task that this pomodoro is associated with
+          example: 1
+      required:
+        - duration
+        - breakDuration
+        - taskId
+
+    MeditationCreate:
+      type: object
+      properties:
+        type:
+          type: string
+          description: The type of meditation (e.g. mindfulness, guided, etc.)
+          example: mindfulness
+        duration:
+          type: integer
+          description: The duration of the meditation in minutes
+          example: 10
+        pomodoroId:
+          type: integer
+          description: The ID of the pomodoro during which this meditation was performed
+          example: 1
+      required:
+        - type
+        - duration
+        - pomodoroId
+
+    UserUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+          description: The user's name
+          example: Jane Doe
+        email:
+          type: string
+          description: The user's email address
+          example: jane.doe@example.com
+
+    TaskUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          description: The title of the task
+          example: Finish Udemy course
+        duration:
+          type: integer
+          description: The estimated duration of the task in minutes
+          example: 90
+
+    PomodoroUpdate:
+      type: object
+      properties:
+        duration:
+          type: integer
+          description: The duration of the pomodoro in minutes
+          example: 30
+        breakDuration:
+          type: integer
+          description: The duration of the break in minutes between pomodoros
+          example: 7
+
+    MeditationUpdate:
+      type: object
+      properties:
+        type:
+          type: string
+          description: The type of meditation
+          example: guided
+        duration:
+          type: integer
+          description: The duration of the meditation in minutes
+          example: 15
